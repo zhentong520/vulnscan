@@ -116,6 +116,7 @@
         </select>
         <input type="text" id="f-q" placeholder="搜索关键字 / CVE / 文件名…" onkeydown="if(event.key==='Enter')loadFindings()">
         <button class="ghost" onclick="loadReport()">查看完整报告</button>
+        <button class="ghost" onclick="openHtmlReport()">🧾 HTML 交互报告</button>
       </div>
       <table>
         <thead><tr><th style="width:76px">严重度</th><th style="width:70px">类型</th><th>标题</th><th>位置 / 包</th><th>修复建议</th></tr></thead>
@@ -255,6 +256,11 @@ async function loadFindings(emptyOnly) {
       <td class="muted">${f.fixed_version ? '升级到 ' + f.fixed_version : (f.remediation||'').slice(0,80)}</td></tr>`;
   }).join('') || '<tr><td colspan="5" class="muted">无匹配结果</td></tr>';
   document.getElementById('f-count').textContent = `显示 ${d.findings.length} 条（已按严重度排序）`;
+}
+
+function openHtmlReport() {
+  if (!currentId) return alert('请先选择一次扫描');
+  window.open(`/api/scans/${currentId}/report.html`, '_blank');
 }
 
 async function loadReport() {

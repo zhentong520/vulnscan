@@ -3,7 +3,7 @@
 
 运行:  venv/Scripts/python app.py   (默认 127.0.0.1:5330)
 """
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_file, send_from_directory
 
 import scanner
 
@@ -46,6 +46,14 @@ def scan_report(scan_id):
     if not p.exists():
         return jsonify({"ok": False, "error": "report not ready"}), 404
     return app.response_class(p.read_text(encoding="utf-8"), mimetype="text/markdown")
+
+
+@app.get("/api/scans/<scan_id>/report.html")
+def scan_report_html(scan_id):
+    p = scanner.scan_paths(scan_id)["report_html"]
+    if not p.exists():
+        return jsonify({"ok": False, "error": "html report not ready"}), 404
+    return send_file(p, mimetype="text/html")
 
 
 @app.get("/api/scans/<scan_id>/findings")

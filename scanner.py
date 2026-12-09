@@ -171,7 +171,8 @@ def list_scans(limit=100):
 def scan_paths(scan_id):
     d = SCANS_DIR / scan_id
     return {"dir": d, "out": d / ".scan-out", "findings": d / ".scan-out" / "findings.json",
-            "report": d / ".scan-out" / "vuln-report.md"}
+            "report": d / ".scan-out" / "vuln-report.md",
+            "report_html": d / ".scan-out" / "vuln-report.html"}
 
 
 # ---------------------------------------------------------------- pipeline
@@ -182,17 +183,21 @@ def _aggregate(scan_id, engines_ran):
     paths = scan_paths(scan_id)
     inputs = [str(paths["out"] / f"{e}.json") for e in engines_ran
               if (paths["out"] / f"{e}.json").exists()]
-    findings, report = paths["findings"], paths["report"]
+    findings, report, report_html = paths["findings"], paths["report"], paths["report_html"]
     r1 = subprocess.run(
         ["python", str(tools / "aggregate_findings.py"),
          "--inputs", *inputs, "--out", str(findings)],
         capture_output=True, text=True, timeout=600)
     if not findings.exists():
         raise RuntimeError(f"aggregate failed: {r1.stdout[-300:]} {r1.stderr[-300:]}")
+    common = ["--findings", str(findings), "--project", get_scan(scan_id)["target"],
+              "--engines", ",".join(engines_ran)]
     r2 = subprocess.run(
-        ["python", str(tools / "render_report.py"),
-         "--findings", str(findings), "--project", get_scan(scan_id)["target"],
-         "--engines", ",".join(engines_ran), "--out", str(report)],
+        ["python", str(tools / "render_report.py"), *common, "--out", str(report)],
+        capture_output=True, text=True, timeout=600)
+    # HTML 交互报告（最终交付物）；失败不阻塞 Markdown 报告
+    subprocess.run(
+        ["python", str(tools / "render_report_html.py"), *common, "--out", str(report_html)],
         capture_output=True, text=True, timeout=600)
     return findings, report, r2.stdout
 
